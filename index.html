@@ -117,8 +117,6 @@
     <p id="finEnvio" class="small"></p>
     <div class="actions">
       <button id="bReintentar" class="hidden" type="button">Reintentar envío</button>
-      <button id="bDescargar" type="button">Descargar comprobante</button>
-      <button id="bNueva" type="button">Nueva evaluación (siguiente estudiante)</button>
     </div>
   </div>
 </section>
@@ -349,7 +347,7 @@ async function enviar() {
     $("finEnvio").innerHTML = '<span class="ok">✔ Resultados enviados correctamente al docente.</span>';
   } catch (err) {
     $("finEnvio").innerHTML = '<span class="bad">✘ No se pudieron enviar los resultados (' + String(err.message).replace(/[<>&]/g, "") +
-      '). No cierres esta página: presiona «Reintentar envío» o descarga el comprobante y entrégaselo al docente.</span>';
+      '). No cierres esta página y presiona «Reintentar envío». Si el problema continúa, avisa al docente.</span>';
     $("bReintentar").classList.remove("hidden");
   }
 }
@@ -366,24 +364,11 @@ function mostrarFin() {
   if (S.enviado) $("finEnvio").innerHTML = '<span class="ok">✔ Resultados enviados correctamente al docente.</span>';
 }
 
-$("bDescargar").onclick = () => {
-  const d = textoResultado();
-  const txt = Object.entries(d).map(([k, v]) => k === "Detalle de respuestas" ? `\n${k}:\n${v}` : `${k}: ${v}`).join("\n");
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain;charset=utf-8" }));
-  a.download = `evaluacion_${S.est.rut.replace(/[^0-9kK]/g, "")}.txt`; a.click();
-};
-
-$("bNueva").onclick = () => {
-  const go = () => { try { localStorage.removeItem(KEY); } catch {} location.reload(); };
-  if (!S.enviado) modal("Resultados no enviados", "Los resultados de esta evaluación aún no se han enviado. Si continúas se perderán. ¿Seguro?", [["Cancelar", null], ["Borrar y continuar", go]]);
-  else go();
-};
-
 // ================= REANUDAR =================
 S = load();
 if (S && S.preguntas) {
-  if (S.terminado) { mostrarFin(); if (!S.enviado) enviar(); }
+  if (S.terminado && S.enviado) { try { localStorage.removeItem(KEY); } catch {} S = null; show("vInicio"); }
+  else if (S.terminado) { mostrarFin(); enviar(); }
   else if (Date.now() >= S.fin) { iniciarExamen(); finalizar("Tiempo agotado (envío automático)"); }
   else iniciarExamen();
 } else { S = null; show("vInicio"); }
