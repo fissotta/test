@@ -72,8 +72,9 @@
     <h1>Evaluación de Laboratorio · Bioquímica General</h1>
     <div class="muted">DBIO1092 · Segundo semestre 2026</div>
     <ul class="inst">
-      <li><b>50 preguntas</b> de selección múltiple, una sola alternativa correcta.</li>
-      <li>Tienes <b>50 minutos</b>. El tiempo corre desde que presionas «Comenzar» y <b>no se detiene</b> aunque cierres o recargues la página.</li>
+      <li><b>60 preguntas</b> de selección múltiple, una sola alternativa correcta.</li>
+      <li><b>40 respuestas correctas = nota 7,0</b> (exigencia 60%: 24 correctas = 4,0). No es necesario responder todas: puedes dejar hasta 20 sin contestar y obtener igual la nota máxima.</li>
+      <li>Tienes <b>30 minutos</b>. El tiempo corre desde que presionas «Comenzar» y <b>no se detiene</b> aunque cierres o recargues la página.</li>
       <li>Al terminar el tiempo la evaluación <b>se bloquea y se envía automáticamente</b> al docente.</li>
       <li>Cada estudiante recibe preguntas y alternativas distintas, en orden aleatorio.</li>
       <li>Se registra cuántas veces sales de esta pestaña.</li>
@@ -98,8 +99,8 @@
 <section id="vExamen" class="hidden">
   <div class="bar">
     <div class="in">
-      <div class="timer" id="timer">50:00</div>
-      <div class="grow small"><b id="sNombre"></b><br><span class="muted"><span id="sResp">0</span>/50 respondidas</span></div>
+      <div class="timer" id="timer">30:00</div>
+      <div class="grow small"><b id="sNombre"></b><br><span class="muted"><span id="sResp">0</span>/60 respondidas</span></div>
       <button class="primary" id="bEntregar" type="button">Entregar</button>
     </div>
     <nav class="grid" id="grid"></nav>
@@ -135,15 +136,16 @@
 // ================= CONFIGURACIÓN =================
 const CONFIG = {
   destino: "https://script.google.com/macros/s/AKfycbyNttBlXLTKoDOGnNLIVZejYoR9UqJ57LnGNO3nBE4pWfY0HMXVCA3jlp2p0MSObiR2yw/exec", // URL de la aplicación web de Google Apps Script (termina en /exec)
-  duracionMin: 50,
-  totalPreguntas: 50,
+  duracionMin: 30,
+  totalPreguntas: 60,
+  correctasParaSiete: 40, // 40 correctas = 7,0 (se pueden dejar 20 sin responder); más de 40 no sube la nota
   mostrarResultadoAlEstudiante: true, // puntaje y nota (nunca se muestran las respuestas correctas)
   exigencia: 0.6,
 };
 // Modo de prueba: agregar ?prueba a la URL -> 3 minutos y asunto marcado [PRUEBA]
 const PRUEBA = new URLSearchParams(location.search).has("prueba");
 if (PRUEBA) CONFIG.duracionMin = 3;
-const KEY = "evalBQ_DBIO1092_v1" + (PRUEBA ? "_prueba" : "");
+const KEY = "evalBQ_DBIO1092_v2" + (PRUEBA ? "_prueba" : "");
 
 // ================= UTILIDADES =================
 const $ = id => document.getElementById(id);
@@ -196,7 +198,7 @@ function generarPrueba(banco) {
 
 // ================= INICIO =================
 if (PRUEBA) {
-  document.querySelectorAll("#vInicio li")[1].innerHTML = "<b>MODO PRUEBA: 3 minutos.</b> Sirve para verificar el bloqueo y el envío automático.";
+  document.querySelectorAll("#vInicio li")[2].innerHTML = "<b>MODO PRUEBA: 3 minutos.</b> Sirve para verificar el bloqueo y el envío automático.";
   document.querySelector("#vInicio h1").textContent += " · MODO PRUEBA";
 }
 $("fInicio").addEventListener("submit", async e => {
@@ -297,7 +299,7 @@ function corregir() {
     porTema[p.t] = porTema[p.t] || [0, 0]; porTema[p.t][1]++; if (bien) porTema[p.t][0]++;
     return `${i + 1}. [${bien ? "✔" : "✘"}] (#${p.id}) ${p.q}\n   Respondió: ${r === undefined ? "— sin responder —" : LET[r] + ") " + p.o[r]}\n   Correcta: ${LET[p.c]}) ${p.o[p.c]}`;
   });
-  const pct = ok / CONFIG.totalPreguntas;
+  const pct = Math.min(ok, CONFIG.correctasParaSiete) / CONFIG.correctasParaSiete;
   return { ok, pct, nota: nota(pct), det, porTema };
 }
 
@@ -320,7 +322,7 @@ function textoResultado() {
   return {
     "Nombre": e.nombre, "RUT": e.rut, "Sección": e.seccion || "-",
     "Modo": PRUEBA ? `PRUEBA (${CONFIG.duracionMin} min)` : "Evaluación real",
-    "Puntaje": `${r.ok} / ${CONFIG.totalPreguntas}`, "Porcentaje": (r.pct * 100).toFixed(1) + "%",
+    "Puntaje": `${r.ok} / ${CONFIG.totalPreguntas}`, "Logro (sobre 40 = 7,0)": (r.pct * 100).toFixed(1) + "%",
     "Nota (exigencia 60%)": r.nota.toFixed(1),
     "Motivo de entrega": S.motivo,
     "Inicio": fecha(S.inicio), "Entrega": fecha(S.entrega),
@@ -358,7 +360,7 @@ function mostrarFin() {
   $("finMotivo").textContent = `${S.est.nombre} · ${S.motivo} · ${fecha(S.entrega)}`;
   const r = S.res, box = $("finResultado"); box.innerHTML = "";
   if (CONFIG.mostrarResultadoAlEstudiante) {
-    [["Puntaje", `${r.ok}/${CONFIG.totalPreguntas}`], ["Porcentaje", (r.pct * 100).toFixed(0) + "%"], ["Nota", r.nota.toFixed(1)]]
+    [["Puntaje", `${r.ok}/${CONFIG.totalPreguntas}`], ["Correctas para el 7,0", `${Math.min(r.ok, CONFIG.correctasParaSiete)}/${CONFIG.correctasParaSiete}`], ["Nota", r.nota.toFixed(1)]]
       .forEach(([k, v]) => { const d = document.createElement("div"); d.innerHTML = `<div class="muted small">${k}</div><div class="big">${v}</div>`; box.appendChild(d); });
   }
   if (S.enviado) $("finEnvio").innerHTML = '<span class="ok">✔ Resultados enviados correctamente al docente.</span>';
