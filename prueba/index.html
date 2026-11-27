@@ -74,7 +74,8 @@
     <ul class="inst">
       <li><b>50 preguntas</b> de selección múltiple, una sola alternativa correcta.</li>
       <li><b>40 respuestas correctas = nota 7,0</b> (exigencia 60%: 24 correctas = 4,0). No es necesario responder todas: puedes dejar hasta 10 sin contestar y obtener igual la nota máxima.</li>
-      <li>Tienes <b>30 minutos</b>. El tiempo corre desde que presionas «Comenzar» y <b>no se detiene</b> aunque cierres o recargues la página.</li>
+      <li>Tienes <b>30 minutos</b> desde que presionas «Comenzar».</li>
+      <li><b>Si cierras la pestaña, recargas la página o usas los botones atrás/adelante, la evaluación se finaliza y se envía automáticamente</b> con las respuestas que tengas hasta ese momento.</li>
       <li>Al terminar el tiempo la evaluación <b>se bloquea y se envía automáticamente</b> al docente.</li>
       <li>Tienes <b>3 oportunidades</b>. Se considerará como nota final <b>el último intento enviado</b>, aunque tenga menor nota que los anteriores. En cada intento las preguntas cambian.</li>
       <li>Se registra cuántas veces sales de esta pestaña.</li>
@@ -282,6 +283,25 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("beforeunload", e => { if (S && !S.terminado) { e.preventDefault(); e.returnValue = ""; } });
 
+// Al cerrar la pestaña, recargar o ir atrás/adelante: la evaluación se finaliza y se envía.
+window.addEventListener("pagehide", () => {
+  if (!S || S.terminado) return;
+  clearInterval(tick);
+  S.terminado = true;
+  S.motivo = Date.now() >= S.fin ? "Tiempo agotado (envío automático)" : "Salió de la página: cerró, recargó o fue atrás/adelante (envío automático)";
+  S.entrega = Math.min(Date.now(), S.fin);
+  S.res = corregir();
+  S.vistoFin = false;
+  let ok = false;
+  try { ok = navigator.sendBeacon(CONFIG.destino, new Blob([JSON.stringify(payloadEnvio())], { type: "text/plain;charset=utf-8" })); } catch {}
+  S.enviado = !!ok;
+  save();
+});
+// Si el navegador restaura la página desde su caché (atrás/adelante), mostrar el cierre.
+window.addEventListener("pageshow", e => {
+  if (e.persisted && S && S.terminado) { mostrarFin(); if (!S.enviado) enviar(); }
+});
+
 // ================= CORRECCIÓN Y ENVÍO =================
 function nota(p) {
   const x = CONFIG.exigencia;
@@ -330,14 +350,16 @@ function textoResultado() {
   };
 }
 
+function payloadEnvio() {
+  return Object.assign({
+    _subject: (PRUEBA ? "[PRUEBA] " : "") + `Eval. Lab Bioquímica – ${S.est.nombre} – Nota ${S.res.nota.toFixed(1)}`,
+  }, textoResultado());
+}
+
 async function enviar() {
   $("finEnvio").textContent = "Enviando resultados al docente…";
   $("bReintentar").classList.add("hidden");
-  const datos = textoResultado();
-  const payload = Object.assign({
-    _subject: (PRUEBA ? "[PRUEBA] " : "") + `Eval. Lab Bioquímica – ${S.est.nombre} – Nota ${S.res.nota.toFixed(1)}`,
-    _template: "box", _captcha: "false",
-  }, datos);
+  const payload = payloadEnvio();
   try {
     const r = await fetch(CONFIG.destino, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload), redirect: "follow" });
     const j = await r.json().catch(() => ({}));
@@ -361,13 +383,14 @@ function mostrarFin() {
       .forEach(([k, v]) => { const d = document.createElement("div"); d.innerHTML = `<div class="muted small">${k}</div><div class="big">${v}</div>`; box.appendChild(d); });
   }
   if (S.enviado) $("finEnvio").innerHTML = '<span class="ok">✔ Resultados enviados correctamente al docente.</span>';
+  S.vistoFin = true; save();
 }
 
 // ================= REANUDAR =================
 S = load();
 if (S && S.preguntas) {
-  if (S.terminado && S.enviado) { try { localStorage.removeItem(KEY); } catch {} S = null; show("vInicio"); }
-  else if (S.terminado) { mostrarFin(); enviar(); }
+  if (S.terminado && S.enviado && S.vistoFin) { try { localStorage.removeItem(KEY); } catch {} S = null; show("vInicio"); }
+  else if (S.terminado) { mostrarFin(); if (!S.enviado) enviar(); }
   else if (Date.now() >= S.fin) { iniciarExamen(); finalizar("Tiempo agotado (envío automático)"); }
   else iniciarExamen();
 } else { S = null; show("vInicio"); }
