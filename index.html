@@ -85,10 +85,8 @@
     <h2>Identificación</h2>
     <label for="iNombre">Nombre completo</label>
     <input id="iNombre" type="text" required>
-    <div class="row">
-      <div><label for="iRut">RUT</label><input id="iRut" type="text" placeholder="12.345.678-9" required></div>
-      <div><label for="iSeccion">Sección (opcional)</label><input id="iSeccion" type="text"></div>
-    </div>
+    <label for="iRut">RUT</label>
+    <input id="iRut" type="text" placeholder="12.345.678-9" required>
     <label for="iClave">Clave de la evaluación <span class="muted small">(la entrega el docente)</span></label>
     <input id="iClave" type="password" required>
     <div class="err" id="eInicio"></div>
@@ -207,7 +205,6 @@ $("fInicio").addEventListener("submit", async e => {
   $("eInicio").textContent = "";
   const est = {
     nombre: $("iNombre").value.trim(), rut: $("iRut").value.trim(),
-    seccion: $("iSeccion").value.trim(),
   };
   if (!est.nombre || !est.rut) { $("eInicio").textContent = "Completa todos los campos obligatorios."; return; }
   $("bComenzar").disabled = true; $("bComenzar").textContent = "Verificando clave…";
@@ -321,7 +318,7 @@ function textoResultado() {
   const r = S.res, e = S.est;
   const usados = Math.round((S.entrega - S.inicio) / 1000);
   return {
-    "Nombre": e.nombre, "RUT": e.rut, "Sección": e.seccion || "-",
+    "Nombre": e.nombre, "RUT": e.rut,
     "Modo": PRUEBA ? `PRUEBA (${CONFIG.duracionMin} min)` : "Evaluación real",
     "Puntaje": `${r.ok} / ${CONFIG.totalPreguntas}`, "Logro (sobre 40 = 7,0)": (r.pct * 100).toFixed(1) + "%",
     "Nota (exigencia 60%)": r.nota.toFixed(1),
