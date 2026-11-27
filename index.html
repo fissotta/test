@@ -87,8 +87,6 @@
       <div><label for="iRut">RUT</label><input id="iRut" type="text" placeholder="12.345.678-9" required></div>
       <div><label for="iSeccion">Sección (opcional)</label><input id="iSeccion" type="text"></div>
     </div>
-    <label for="iCorreo">Correo institucional</label>
-    <input id="iCorreo" type="email" required>
     <label for="iClave">Clave de la evaluación <span class="muted small">(la entrega el docente)</span></label>
     <input id="iClave" type="password" required>
     <div class="err" id="eInicio"></div>
@@ -144,7 +142,10 @@ const CONFIG = {
   mostrarResultadoAlEstudiante: true, // puntaje y nota (nunca se muestran las respuestas correctas)
   exigencia: 0.6,
 };
-const KEY = "evalBQ_DBIO1092_v1";
+// Modo de prueba: agregar ?prueba a la URL -> 3 minutos y asunto marcado [PRUEBA]
+const PRUEBA = new URLSearchParams(location.search).has("prueba");
+if (PRUEBA) CONFIG.duracionMin = 3;
+const KEY = "evalBQ_DBIO1092_v1" + (PRUEBA ? "_prueba" : "");
 
 // ================= UTILIDADES =================
 const $ = id => document.getElementById(id);
@@ -196,14 +197,18 @@ function generarPrueba(banco) {
 }
 
 // ================= INICIO =================
+if (PRUEBA) {
+  document.querySelectorAll("#vInicio li")[1].innerHTML = "<b>MODO PRUEBA: 3 minutos.</b> Sirve para verificar el bloqueo y el envío automático.";
+  document.querySelector("#vInicio h1").textContent += " · MODO PRUEBA";
+}
 $("fInicio").addEventListener("submit", async e => {
   e.preventDefault();
   $("eInicio").textContent = "";
   const est = {
     nombre: $("iNombre").value.trim(), rut: $("iRut").value.trim(),
-    seccion: $("iSeccion").value.trim(), correo: $("iCorreo").value.trim(),
+    seccion: $("iSeccion").value.trim(),
   };
-  if (!est.nombre || !est.rut || !est.correo) { $("eInicio").textContent = "Completa todos los campos obligatorios."; return; }
+  if (!est.nombre || !est.rut) { $("eInicio").textContent = "Completa todos los campos obligatorios."; return; }
   $("bComenzar").disabled = true; $("bComenzar").textContent = "Verificando clave…";
   let banco;
   try { banco = await descifrar($("iClave").value); }
@@ -261,7 +266,7 @@ function reloj() {
   const el = $("timer"); el.textContent = fmt(resta);
   el.classList.toggle("warn", resta <= 10 * 60000 && resta > 60000);
   el.classList.toggle("crit", resta <= 60000);
-  if (!avisado10 && resta <= 10 * 60000 && resta > 9.5 * 60000) { avisado10 = true; modal("Quedan 10 minutos", "Revisa tus respuestas.", [["Continuar", null, true]]); }
+  if (!avisado10 && CONFIG.duracionMin > 10 && resta <= 10 * 60000 && resta > 9.5 * 60000) { avisado10 = true; modal("Quedan 10 minutos", "Revisa tus respuestas.", [["Continuar", null, true]]); }
   if (!avisado1 && resta <= 60000 && resta > 50000) { avisado1 = true; modal("Queda 1 minuto", "La evaluación se enviará automáticamente al terminar el tiempo.", [["Continuar", null, true]]); }
   if (resta <= 0) finalizar("Tiempo agotado (envío automático)");
 }
@@ -315,7 +320,8 @@ function textoResultado() {
   const r = S.res, e = S.est;
   const usados = Math.round((S.entrega - S.inicio) / 1000);
   return {
-    "Nombre": e.nombre, "RUT": e.rut, "Sección": e.seccion || "-", "Correo estudiante": e.correo,
+    "Nombre": e.nombre, "RUT": e.rut, "Sección": e.seccion || "-",
+    "Modo": PRUEBA ? `PRUEBA (${CONFIG.duracionMin} min)` : "Evaluación real",
     "Puntaje": `${r.ok} / ${CONFIG.totalPreguntas}`, "Porcentaje": (r.pct * 100).toFixed(1) + "%",
     "Nota (exigencia 60%)": r.nota.toFixed(1),
     "Motivo de entrega": S.motivo,
@@ -332,7 +338,7 @@ async function enviar() {
   $("bReintentar").classList.add("hidden");
   const datos = textoResultado();
   const payload = Object.assign({
-    _subject: `Eval. Lab Bioquímica – ${S.est.nombre} – Nota ${S.res.nota.toFixed(1)}`,
+    _subject: (PRUEBA ? "[PRUEBA] " : "") + `Eval. Lab Bioquímica – ${S.est.nombre} – Nota ${S.res.nota.toFixed(1)}`,
     _template: "box", _captcha: "false",
   }, datos);
   try {
