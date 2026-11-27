@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Evaluación Laboratorio Bioquímica</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#fff; --ink:#1c2430; --muted:#5d6878; --line:#dde2ea;
+    --brand:#1f4e8c; --brand-ink:#fff; --ok:#1e7a46; --warn:#b26a00; --bad:#b3261e;
+    --sel:#e8f0fb; --sel-line:#1f4e8c;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#12161c; --card:#1b212a; --ink:#e7ebf1; --muted:#9aa5b5; --line:#2c3440;
+      --brand:#5b8fd6; --brand-ink:#0d1117; --ok:#4fbf7f; --warn:#e3a33b; --bad:#ef6b62;
+      --sel:#1e2b3d; --sel-line:#5b8fd6;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:820px;margin:0 auto;padding:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin:14px 0}
+  h1{font-size:1.45rem;margin:0 0 4px} h2{font-size:1.15rem;margin:0 0 10px}
+  .muted{color:var(--muted)} .small{font-size:.88rem}
+  label{display:block;font-weight:600;margin:12px 0 4px}
+  input[type=text],input[type=email],input[type=password]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:1rem}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  @media (max-width:560px){.row{grid-template-columns:1fr}}
+  button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);padding:10px 16px;background:var(--card);color:var(--ink)}
+  button.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand);font-weight:600}
+  button:disabled{opacity:.55;cursor:not-allowed}
+  .err{color:var(--bad);font-weight:600;margin-top:10px;min-height:1.2em}
+  ul.inst{padding-left:20px;margin:8px 0} ul.inst li{margin:4px 0}
+  /* barra superior */
+  .bar{position:sticky;top:0;z-index:10;background:var(--card);border-bottom:1px solid var(--line)}
+  .bar .in{max-width:820px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.35rem;padding:4px 12px;border-radius:8px;border:1px solid var(--line)}
+  .timer.warn{color:var(--warn);border-color:var(--warn)} .timer.crit{color:var(--bad);border-color:var(--bad)}
+  .grow{flex:1}
+  .grid{display:flex;flex-wrap:wrap;gap:4px;max-width:820px;margin:0 auto;padding:0 16px 10px}
+  .grid a{width:30px;height:26px;display:grid;place-items:center;font-size:.78rem;border-radius:5px;border:1px solid var(--line);color:var(--muted);text-decoration:none}
+  .grid a.done{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+  /* preguntas */
+  .q{scroll-margin-top:130px}
+  .q .num{font-weight:700;color:var(--brand)}
+  .q .tema{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+  .q p{margin:6px 0 12px;font-weight:500}
+  .opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin:6px 0;cursor:pointer}
+  .opt:hover{border-color:var(--sel-line)}
+  .opt input{margin-top:4px;accent-color:var(--brand)}
+  .opt.sel{background:var(--sel);border-color:var(--sel-line)}
+  .opt .let{font-weight:700;min-width:1.2em}
+  .locked .opt{cursor:not-allowed;opacity:.7}
+  /* modal */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .modal.show{display:flex}
+  .modal .card{max-width:460px;width:100%}
+  .actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+  .big{font-size:2.2rem;font-weight:800}
+  .stat{display:flex;gap:24px;flex-wrap:wrap;margin:10px 0}
+  .ok{color:var(--ok)} .bad{color:var(--bad)}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- ========== INICIO ========== -->
+<section id="vInicio" class="wrap">
+  <div class="card">
+    <h1>Evaluación de Laboratorio · Bioquímica General</h1>
+    <div class="muted">DBIO1092 · Segundo semestre 2026</div>
+    <ul class="inst">
+      <li><b>50 preguntas</b> de selección múltiple, una sola alternativa correcta.</li>
+      <li><b>40 respuestas correctas = nota 7,0</b> (exigencia 60%: 24 correctas = 4,0). No es necesario responder todas: puedes dejar hasta 10 sin contestar y obtener igual la nota máxima.</li>
+      <li>Tienes <b>30 minutos</b>. El tiempo corre desde que presionas «Comenzar» y <b>no se detiene</b> aunque cierres o recargues la página.</li>
+      <li>Al terminar el tiempo la evaluación <b>se bloquea y se envía automáticamente</b> al docente.</li>
+      <li>Cada estudiante recibe preguntas y alternativas distintas, en orden aleatorio.</li>
+      <li>Tienes <b>3 oportunidades</b>. Se considerará como nota final <b>el último intento enviado</b>, aunque tenga menor nota que los anteriores. En cada intento las preguntas cambian.</li>
+      <li>Se registra cuántas veces sales de esta pestaña.</li>
+    </ul>
+  </div>
+  <form id="fInicio" class="card" autocomplete="off">
+    <h2>Identificación</h2>
+    <label for="iNombre">Nombre completo</label>
+    <input id="iNombre" type="text" required>
+    <label for="iRut">RUT</label>
+    <input id="iRut" type="text" placeholder="12.345.678-9" required>
+    <label for="iClave">Clave de la evaluación <span class="muted small">(la entrega el docente)</span></label>
+    <input id="iClave" type="password" required>
+    <div class="err" id="eInicio"></div>
+    <div class="actions"><button class="primary" id="bComenzar" type="submit">Comenzar evaluación</button></div>
+  </form>
+</section>
+
+<!-- ========== EXAMEN ========== -->
+<section id="vExamen" class="hidden">
+  <div class="bar">
+    <div class="in">
+      <div class="timer" id="timer">30:00</div>
+      <div class="grow small"><b id="sNombre"></b><br><span class="muted"><span id="sResp">0</span>/50 respondidas</span></div>
+      <button class="primary" id="bEntregar" type="button">Entregar</button>
+    </div>
+    <nav class="grid" id="grid"></nav>
+  </div>
+  <div class="wrap" id="preguntas"></div>
+  <div class="wrap"><div class="actions" style="margin-bottom:40px"><button class="primary" id="bEntregar2" type="button">Entregar evaluación</button></div></div>
+</section>
+
+<!-- ========== FIN ========== -->
+<section id="vFin" class="wrap hidden">
+  <div class="card">
+    <h1 id="finTitulo">Evaluación finalizada</h1>
+    <div class="muted" id="finMotivo"></div>
+    <div id="finResultado" class="stat"></div>
+    <p id="finEnvio" class="small"></p>
+    <div class="actions">
+      <button id="bReintentar" class="hidden" type="button">Reintentar envío</button>
+    </div>
+  </div>
+</section>
+
+<!-- ========== MODAL ========== -->
+<div class="modal" id="modal"><div class="card">
+  <h2 id="mTitulo"></h2><div id="mTexto"></div>
+  <div class="actions" id="mAcciones"></div>
+</div></div>
+
+<script src="../banco.enc.js"></script>
+<script>
+(() => {
+"use strict";
+
+// ================= CONFIGURACIÓN =================
+const CONFIG = {
+  destino: "https://script.google.com/macros/s/AKfycbyNttBlXLTKoDOGnNLIVZejYoR9UqJ57LnGNO3nBE4pWfY0HMXVCA3jlp2p0MSObiR2yw/exec", // URL de la aplicación web de Google Apps Script (termina en /exec)
+  duracionMin: 30,
+  totalPreguntas: 50,
+  correctasParaSiete: 40, // 40 correctas = 7,0 (se pueden dejar 10 sin responder); más de 40 no sube la nota
+  mostrarResultadoAlEstudiante: true, // puntaje y nota (nunca se muestran las respuestas correctas)
+  exigencia: 0.6,
+};
+// Modo de prueba: agregar ?test a la URL -> 3 minutos y asunto marcado [PRUEBA]
+const PRUEBA = new URLSearchParams(location.search).has("test");
+if (PRUEBA) CONFIG.duracionMin = 3;
+const KEY = "evalBQ_DBIO1092_v3" + (PRUEBA ? "_prueba" : "");
+
+// ================= UTILIDADES =================
+const $ = id => document.getElementById(id);
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const LET = ["A", "B", "C", "D"];
+const fmt = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
+const fecha = t => new Date(t).toLocaleString("es-CL");
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+const show = v => ["vInicio", "vExamen", "vFin"].forEach(x => $(x).classList.toggle("hidden", x !== v));
+
+let S = null;      // estado de la evaluación
+let tick = null;
+
+function modal(titulo, texto, botones) {
+  $("mTitulo").textContent = titulo;
+  $("mTexto").textContent = texto;
+  const acc = $("mAcciones"); acc.innerHTML = "";
+  botones.forEach(([t, fn, primary]) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = t;
+    if (primary) b.className = "primary";
+    b.onclick = () => { $("modal").classList.remove("show"); fn && fn(); };
+    acc.appendChild(b);
+  });
+  $("modal").classList.add("show");
+}
+
+// ================= DESCIFRADO =================
+async function descifrar(clave) {
+  const B = window.BANCO_CIFRADO;
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(clave), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(B.salt), iterations: B.iter, hash: "SHA-256" },
+    base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const plano = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(B.iv) }, key, b64(B.ct));
+  return JSON.parse(new TextDecoder().decode(plano));
+}
+
+function generarPrueba(banco) {
+  let elegidas = [];
+  for (const [tema, n] of Object.entries(banco.cuotas)) {
+    elegidas.push(...shuffle(banco.preguntas.filter(p => p.t === tema)).slice(0, n));
+  }
+  return shuffle(elegidas).slice(0, CONFIG.totalPreguntas).map(p => {
+    const orden = shuffle([0, 1, 2, 3]);
+    return { id: p.id, t: p.t, q: p.q, o: orden.map(i => p.o[i]), c: orden.indexOf(0) };
+  });
+}
+
+// ================= INICIO =================
+if (PRUEBA) {
+  document.querySelectorAll("#vInicio li")[2].innerHTML = "<b>MODO PRUEBA: 3 minutos.</b> Sirve para verificar el bloqueo y el envío automático.";
+  document.querySelector("#vInicio h1").textContent += " · MODO PRUEBA";
+}
+$("fInicio").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("eInicio").textContent = "";
+  const est = {
+    nombre: $("iNombre").value.trim(), rut: $("iRut").value.trim(),
+  };
+  if (!est.nombre || !est.rut) { $("eInicio").textContent = "Completa todos los campos obligatorios."; return; }
+  $("bComenzar").disabled = true; $("bComenzar").textContent = "Verificando clave…";
+  let banco;
+  try { banco = await descifrar($("iClave").value); }
+  catch { $("eInicio").textContent = "Clave incorrecta."; $("bComenzar").disabled = false; $("bComenzar").textContent = "Comenzar evaluación"; return; }
+  const inicio = Date.now();
+  S = { est, preguntas: generarPrueba(banco), resp: {}, inicio, fin: inicio + CONFIG.duracionMin * 60000,
+        salidas: 0, terminado: false, enviado: false };
+  save();
+  iniciarExamen();
+});
+
+// ================= EXAMEN =================
+function iniciarExamen() {
+  show("vExamen");
+  $("sNombre").textContent = S.est.nombre;
+  const cont = $("preguntas"), grid = $("grid");
+  cont.innerHTML = ""; grid.innerHTML = "";
+  S.preguntas.forEach((p, i) => {
+    const a = document.createElement("a"); a.href = "#q" + i; a.textContent = i + 1; a.id = "g" + i; grid.appendChild(a);
+    const card = document.createElement("div"); card.className = "card q"; card.id = "q" + i;
+    const tema = document.createElement("div"); tema.className = "tema"; tema.textContent = p.t;
+    const txt = document.createElement("p");
+    const num = document.createElement("span"); num.className = "num"; num.textContent = (i + 1) + ". ";
+    txt.appendChild(num); txt.appendChild(document.createTextNode(p.q));
+    card.append(tema, txt);
+    p.o.forEach((op, j) => {
+      const lab = document.createElement("label"); lab.className = "opt";
+      const inp = document.createElement("input"); inp.type = "radio"; inp.name = "r" + i; inp.value = j;
+      if (S.resp[i] === j) { inp.checked = true; lab.classList.add("sel"); }
+      inp.addEventListener("change", () => {
+        if (S.terminado) return;
+        S.resp[i] = j; save();
+        card.querySelectorAll(".opt").forEach(o => o.classList.remove("sel")); lab.classList.add("sel");
+        actualizarProgreso();
+      });
+      const l = document.createElement("span"); l.className = "let"; l.textContent = LET[j] + ")";
+      const t = document.createElement("span"); t.textContent = op;
+      lab.append(inp, l, t); card.appendChild(lab);
+    });
+    cont.appendChild(card);
+  });
+  actualizarProgreso();
+  clearInterval(tick); tick = setInterval(reloj, 500); reloj();
+}
+
+function actualizarProgreso() {
+  const n = Object.keys(S.resp).length;
+  $("sResp").textContent = n;
+  S.preguntas.forEach((_, i) => $("g" + i).classList.toggle("done", S.resp[i] !== undefined));
+}
+
+let avisado10 = false, avisado1 = false;
+function reloj() {
+  const resta = S.fin - Date.now();
+  const el = $("timer"); el.textContent = fmt(resta);
+  el.classList.toggle("warn", resta <= 10 * 60000 && resta > 60000);
+  el.classList.toggle("crit", resta <= 60000);
+  if (!avisado10 && CONFIG.duracionMin > 10 && resta <= 10 * 60000 && resta > 9.5 * 60000) { avisado10 = true; modal("Quedan 10 minutos", "Revisa tus respuestas.", [["Continuar", null, true]]); }
+  if (!avisado1 && resta <= 60000 && resta > 50000) { avisado1 = true; modal("Queda 1 minuto", "La evaluación se enviará automáticamente al terminar el tiempo.", [["Continuar", null, true]]); }
+  if (resta <= 0) finalizar("Tiempo agotado (envío automático)");
+}
+
+function confirmarEntrega() {
+  const faltan = CONFIG.totalPreguntas - Object.keys(S.resp).length;
+  modal("¿Entregar la evaluación?",
+    (faltan ? `Tienes ${faltan} pregunta(s) sin responder. ` : "") + "Una vez entregada no podrás modificar tus respuestas.",
+    [["Volver", null], ["Entregar", () => finalizar("Entregada por el estudiante"), true]]);
+}
+$("bEntregar").onclick = confirmarEntrega;
+$("bEntregar2").onclick = confirmarEntrega;
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && S && !S.terminado && Date.now() < S.fin) { S.salidas++; save(); }
+});
+window.addEventListener("beforeunload", e => { if (S && !S.terminado) { e.preventDefault(); e.returnValue = ""; } });
+
+// ================= CORRECCIÓN Y ENVÍO =================
+function nota(p) {
+  const x = CONFIG.exigencia;
+  const n = p < x ? 1 + 3 * p / x : 4 + 3 * (p - x) / (1 - x);
+  return Math.round(n * 10) / 10;
+}
+
+function corregir() {
+  let ok = 0; const porTema = {};
+  const det = S.preguntas.map((p, i) => {
+    const r = S.resp[i]; const bien = r === p.c; if (bien) ok++;
+    porTema[p.t] = porTema[p.t] || [0, 0]; porTema[p.t][1]++; if (bien) porTema[p.t][0]++;
+    return `${i + 1}. [${bien ? "✔" : "✘"}] (#${p.id}) ${p.q}\n   Respondió: ${r === undefined ? "— sin responder —" : LET[r] + ") " + p.o[r]}\n   Correcta: ${LET[p.c]}) ${p.o[p.c]}`;
+  });
+  const pct = Math.min(ok, CONFIG.correctasParaSiete) / CONFIG.correctasParaSiete;
+  return { ok, pct, nota: nota(pct), det, porTema };
+}
+
+function finalizar(motivo) {
+  if (S.terminado) return;
+  clearInterval(tick);
+  S.terminado = true; S.motivo = motivo;
+  S.entrega = Math.min(Date.now(), S.fin);
+  S.res = corregir();
+  save();
+  document.querySelectorAll("#preguntas input").forEach(i => i.disabled = true);
+  $("preguntas").classList.add("locked");
+  mostrarFin();
+  enviar();
+}
+
+function textoResultado() {
+  const r = S.res, e = S.est;
+  const usados = Math.round((S.entrega - S.inicio) / 1000);
+  return {
+    "Nombre": e.nombre, "RUT": e.rut,
+    "Modo": PRUEBA ? `PRUEBA (${CONFIG.duracionMin} min)` : "Evaluación real",
+    "Puntaje": `${r.ok} / ${CONFIG.totalPreguntas}`, "Logro (sobre 40 = 7,0)": (r.pct * 100).toFixed(1) + "%",
+    "Nota (exigencia 60%)": r.nota.toFixed(1),
+    "Motivo de entrega": S.motivo,
+    "Inicio": fecha(S.inicio), "Entrega": fecha(S.entrega),
+    "Tiempo usado": `${Math.floor(usados / 60)} min ${usados % 60} s`,
+    "Salidas de la pestaña": String(S.salidas),
+    "Resultado por tema": Object.entries(r.porTema).map(([t, [a, n]]) => `${t}: ${a}/${n}`).join("\n"),
+    "Detalle de respuestas": r.det.join("\n\n"),
+  };
+}
+
+async function enviar() {
+  $("finEnvio").textContent = "Enviando resultados al docente…";
+  $("bReintentar").classList.add("hidden");
+  const datos = textoResultado();
+  const payload = Object.assign({
+    _subject: (PRUEBA ? "[PRUEBA] " : "") + `Eval. Lab Bioquímica – ${S.est.nombre} – Nota ${S.res.nota.toFixed(1)}`,
+    _template: "box", _captcha: "false",
+  }, datos);
+  try {
+    const r = await fetch(CONFIG.destino, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload), redirect: "follow" });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || String(j.success) !== "true") throw new Error(j.message || ("HTTP " + r.status));
+    S.enviado = true; save();
+    $("finEnvio").innerHTML = '<span class="ok">✔ Resultados enviados correctamente al docente.</span>';
+  } catch (err) {
+    $("finEnvio").innerHTML = '<span class="bad">✘ No se pudieron enviar los resultados (' + String(err.message).replace(/[<>&]/g, "") +
+      '). No cierres esta página y presiona «Reintentar envío». Si el problema continúa, avisa al docente.</span>';
+    $("bReintentar").classList.remove("hidden");
+  }
+}
+$("bReintentar").onclick = enviar;
+
+function mostrarFin() {
+  show("vFin");
+  $("finMotivo").textContent = `${S.est.nombre} · ${S.motivo} · ${fecha(S.entrega)}`;
+  const r = S.res, box = $("finResultado"); box.innerHTML = "";
+  if (CONFIG.mostrarResultadoAlEstudiante) {
+    [["Puntaje", `${r.ok}/${CONFIG.totalPreguntas}`], ["Correctas para el 7,0", `${Math.min(r.ok, CONFIG.correctasParaSiete)}/${CONFIG.correctasParaSiete}`], ["Nota", r.nota.toFixed(1)]]
+      .forEach(([k, v]) => { const d = document.createElement("div"); d.innerHTML = `<div class="muted small">${k}</div><div class="big">${v}</div>`; box.appendChild(d); });
+  }
+  if (S.enviado) $("finEnvio").innerHTML = '<span class="ok">✔ Resultados enviados correctamente al docente.</span>';
+}
+
+// ================= REANUDAR =================
+S = load();
+if (S && S.preguntas) {
+  if (S.terminado && S.enviado) { try { localStorage.removeItem(KEY); } catch {} S = null; show("vInicio"); }
+  else if (S.terminado) { mostrarFin(); enviar(); }
+  else if (Date.now() >= S.fin) { iniciarExamen(); finalizar("Tiempo agotado (envío automático)"); }
+  else iniciarExamen();
+} else { S = null; show("vInicio"); }
+})();
+</script>
+</body>
+</html>
