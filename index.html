@@ -134,7 +134,7 @@
 
 // ================= CONFIGURACIÓN =================
 const CONFIG = {
-  destino: "https://formsubmit.co/ajax/fissotta@gmail.com", // tras activar FormSubmit se puede reemplazar el correo por el alias que envían
+  destino: "https://script.google.com/macros/s/AKfycbyNttBlXLTKoDOGnNLIVZejYoR9UqJ57LnGNO3nBE4pWfY0HMXVCA3jlp2p0MSObiR2yw/exec", // URL de la aplicación web de Google Apps Script (termina en /exec)
   duracionMin: 50,
   totalPreguntas: 50,
   mostrarResultadoAlEstudiante: true, // puntaje y nota (nunca se muestran las respuestas correctas)
@@ -340,7 +340,7 @@ async function enviar() {
     _template: "box", _captcha: "false",
   }, datos);
   try {
-    const r = await fetch(CONFIG.destino, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(payload) });
+    const r = await fetch(CONFIG.destino, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload), redirect: "follow" });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || String(j.success) !== "true") throw new Error(j.message || ("HTTP " + r.status));
     S.enviado = true; save();
